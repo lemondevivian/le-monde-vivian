@@ -52,6 +52,12 @@
   }
   if (S.reviews?.length) $('review-list').replaceChildren(...S.reviews.map((r) => { const q = el('blockquote'); q.append(el('p', r.text)); if (r.from) q.append(el('footer', r.from)); return q; }));
 
+  // #contact 같은 주소로 바로 들어오면, 내용이 다 채워지고 글꼴이 바뀐 뒤 위치를 다시 맞춘다
+  if (location.hash.length > 1) {
+    const go = () => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    go(); document.fonts?.ready.then(() => { if (scrollY > 0) go(); });
+  }
+
   // 인스타그램과 카카오톡
   [[S.instagramUrl, '인스타그램으로 문의하기'], [S.kakaoUrl, '카카오톡으로 문의하기']].forEach(([u, t]) => { if (u) $('chat').append(link(u, t)); });
   if (!S.instagramUrl && !S.kakaoUrl) $('chat').append(el('span', '인스타그램과 카카오톡 문의는 준비 중입니다.'));

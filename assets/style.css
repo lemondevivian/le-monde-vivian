@@ -126,3 +126,4 @@ footer a{margin-left:16px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 .perfumes,.maker,.where{box-shadow:0 1px 0 var(--ivory)}
 .maker,.where{padding-bottom:clamp(72px,8vw,128px)}
+.no-satin .contact,.no-satin footer{background:var(--wine)}

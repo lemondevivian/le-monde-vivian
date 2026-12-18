@@ -4,7 +4,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
   window.drape = () => {};
-  if (!gl) return;
+  if (!gl) { document.documentElement.classList.add('no-satin'); return; }
 
   const vs = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const fs = `precision highp float;
@@ -43,7 +43,7 @@ void main(){
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
   gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { document.documentElement.classList.add('no-satin'); return; }
   gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -80,9 +80,9 @@ void main(){
   };
   function frame(now, once) {
     if (!once && !still) requestAnimationFrame(frame);
-    if (!once && (solid() || now - last < 30)) { if (solid()) c = tone(); return; }
+    if (!once && (solid() || now - last < 30)) return;
     last = now;
-    c += (tone() - c) * (still || once ? 1 : 0.08);
+    c = tone(); // 불투명한 구역 뒤에서 바뀌므로 색이 튀어 보이지 않는다
     mx += (tx - mx) * 0.09; my += (ty - my) * 0.09; k += (tk - k) * 0.05;
     paint(W, Ht, { mx, my, t: still ? 0 : now * 0.00005, c, s: 0, k });
   }

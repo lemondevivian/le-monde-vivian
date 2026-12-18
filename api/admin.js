@@ -19,7 +19,10 @@ module.exports = async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const pass = process.env.ADMIN_PASSWORD;
   if (!pass) return res.status(500).json({ error: 'Vercel 환경변수에 ADMIN_PASSWORD를 넣고 다시 배포해 주세요.' });
-  if (!same(req.headers['x-admin-password'] || '', pass)) {
+  // 화면에서 encodeURI로 감싸 보낸 값을 푼다(한글과 특수문자 비밀번호도 되게)
+  let given = String(req.headers['x-admin-password'] || '');
+  try { given = decodeURI(given); } catch { /* 그대로 비교 */ }
+  if (!same(given, pass)) {
     await new Promise((r) => setTimeout(r, 600));
     return res.status(401).json({ error: '비밀번호가 맞지 않아요.' });
   }

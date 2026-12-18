@@ -8,11 +8,7 @@
 
   // 자사몰
   if (S.mallUrl) document.querySelectorAll('[data-mall]').forEach((a) => { a.href = S.mallUrl; a.target = '_blank'; a.rel = 'noopener'; });
-  if (S.mallUrl) $('mall').append(el('p', '르몽드비비안 자사몰에서 향수를 살 수 있습니다.'), link(S.mallUrl, '자사몰에서 구매하기', 'button'));
-  else {
-    const a = el('a', '구매 방법 문의하기', 'button'); a.href = '#contact';
-    $('mall').append(el('p', '자사몰을 준비하고 있습니다. 지금은 제품 문의를 남겨 주시면 구매 방법과 시향할 수 있는 곳을 알려 드립니다.'), a);
-  }
+  if (S.mallUrl) $('mall').replaceChildren(el('p', '르몽드비비안 자사몰에서 향수를 살 수 있습니다.'), link(S.mallUrl, '자사몰에서 구매하기', 'button'));
   if (S.stores?.length) {
     const ul = el('ul');
     S.stores.forEach((s) => { const li = el('li'); li.append(s.url ? link(s.url, s.name) : el('strong', s.name)); if (s.place) li.append(el('div', s.place)); if (s.scent) li.append(el('div', s.scent)); ul.append(li); });
@@ -27,18 +23,14 @@
 
   // 향수
   const tones = [0.08, 0.72, 0.3, 1];
-  const list = S.perfumes?.length ? S.perfumes : [
-    { name: '아직 새틴에 싸여 있는 향', feeling: '향수의 이름과 향의 느낌, 가격과 용량을 정리해 곧 이곳에 소개합니다.' },
-    { name: '먼저 알고 싶다면', feeling: '궁금한 향을 제품 문의로 남겨 주세요.', ask: true },
-  ];
-  list.forEach((p, i) => {
+  if (S.perfumes?.length) $('shelf').replaceChildren();
+  (S.perfumes || []).forEach((p, i) => {
     const item = el('article', '', 'item'), box = el('figure', '', 'drape');
     item.append(box, el('h3', p.name));
     if (p.feeling) item.append(el('p', p.feeling));
     if (p.notes) item.append(el('p', p.notes));
     if (p.price || p.size) item.append(el('p', [p.size, p.price].filter(Boolean).join(', '), 'price'));
-    if (p.url || (S.mallUrl && !p.ask && S.perfumes?.length)) item.append(link(p.url || S.mallUrl, '구매처 보러 가기'));
-    if (p.ask) { const a = el('a', '제품 문의 남기기'); a.href = '#contact'; item.append(a); }
+    if (p.url || S.mallUrl) item.append(link(p.url || S.mallUrl, '구매처 보러 가기'));
     $('shelf').append(item);
     if (p.image) photo(box, p.image, p.name); else { box.dataset.drape = tones[i % 4]; box.dataset.seed = 11 + i * 5.3; }
   });

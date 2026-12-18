@@ -71,7 +71,7 @@ void main(){
   let W = 1, Ht = 1, mx = 9, my = 9, tx = 9, ty = 9, k = 0, tk = 0, c = 0, last = 0;
   const size = () => { const q = Math.min(1, 1100 / innerWidth); W = Math.round(innerWidth * q); Ht = Math.round(innerHeight * q); };
   const solid = () => { // 불투명한 구역이 화면을 다 덮으면 쉬어 간다
-    const a = document.getElementById('perfumes'), b = document.getElementById('reviews');
+    const a = document.getElementById('perfumes'), b = document.getElementById('faq');
     return a && b && a.getBoundingClientRect().top <= 0 && b.getBoundingClientRect().bottom >= innerHeight;
   };
   const tone = () => {

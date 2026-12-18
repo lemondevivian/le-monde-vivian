@@ -36,6 +36,20 @@ main{max-width:760px;margin:auto;padding:24px 18px 80px}
 .card p{margin:8px 0 18px;white-space:pre-wrap}
 .states{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .states button{padding:8px 4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.from{color:#6d4a48;font-size:15px;margin:0 0 4px!important}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:12px 6px;border-bottom:1px solid #dccbb3;text-align:right;font-weight:400;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{color:#6d4a48;font-size:15px}
+tbody th{font-weight:500}
+tr.sub th{font-weight:400;font-size:15px;padding-left:20px;color:#6d4a48}
+tr.sub td{font-size:15px;color:#6d4a48}
+#maker{margin-top:48px;background:#fffaf1;border:1px solid #dccbb3;padding:20px}
+#maker h2{font-size:20px;font-weight:500;margin:0}
+#maker label{display:block;margin-top:16px}
+#maker input{width:100%;padding:11px;border:1px solid #85635f;background:#fff}
+#link{margin:16px 0;padding:12px;background:#f1eadf;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b0d14;color:#f1eadf;padding:12px 22px;width:max-content;max-width:90vw}
 </style></head><body>
 <form id="login">
@@ -47,29 +61,49 @@ main{max-width:760px;margin:auto;padding:24px 18px 80px}
 </form>
 <main id="box" hidden>
   <div class="head"><h1>문의함</h1><div><button id="reload" type="button">새로고침</button><button id="out" type="button">나가기</button></div></div>
+  <div class="tabs" role="group" aria-label="화면 고르기"><button id="tab-in" type="button" aria-pressed="true">문의</button><button id="tab-ch" type="button" aria-pressed="false">유입 채널</button></div>
+  <section id="inbox">
   <p class="count" id="count"></p>
   <p class="late" id="late"></p>
   <div class="filters" id="kinds" role="group" aria-label="문의 종류"></div>
   <div class="filters" id="stats" role="group" aria-label="처리 상태" style="margin-top:0"></div>
   <div id="list"></div>
+  </section>
+  <section id="channels" hidden>
+    <div class="filters" id="days" role="group" aria-label="기간"></div>
+    <p id="ch-note"></p>
+    <table id="ch-table"><thead><tr><th>채널</th><th>방문</th><th>문의</th></tr></thead><tbody id="ch-rows"></tbody></table>
+    <div id="maker">
+      <h2>홍보 링크 만들기</h2>
+      <p>채널마다 다른 링크를 올리면 어디에서 온 손님인지 구분돼요.</p>
+      <div class="filters" id="places" role="group" aria-label="링크를 올릴 곳"></div>
+      <label>구분할 이름 (선택)<input id="camp" maxlength="40" placeholder="예: 봄 팝업, 프로필 링크"></label>
+      <p id="link"></p>
+      <button class="main" id="copy-link" type="button">링크 복사</button>
+    </div>
+  </section>
 </main>
 <div id="toast" role="status" hidden></div>
 <script>
 (() => {
   const $ = (i) => document.getElementById(i), KEY = 'lmv-admin', H48 = 48 * 3600e3;
   const STATES = ['새 문의', '연락함', '완료'];
+  const NAMES = { instagram: '인스타그램', threads: '스레드', kakao: '카카오톡', naver: '네이버 검색', naver_blog: '네이버 블로그', google: '구글 검색', daum: '다음 검색', bing: '빙 검색', facebook: '페이스북', youtube: '유튜브', offline: '매장·팝업 QR', direct: '직접 방문' };
+  const PLACES = [['instagram', 'social'], ['threads', 'social'], ['kakao', 'message'], ['naver_blog', 'referral'], ['offline', 'qr']];
+  const named = (s) => (Object.hasOwn(NAMES, s) ? NAMES[s] : s);
+  let days = 30, place = PLACES[0];
   let rows = [], kind = '전체', stat = '전체', timer, seen = null, tt;
   const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
   const toast = (m) => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 3500); };
   const isLate = (r) => r.status === '새 문의' && Date.now() - new Date(r.created_at) > H48;
-  async function api(opt = {}) {
-    const r = await fetch('/api/admin', { ...opt, headers: { 'x-admin-password': encodeURI(sessionStorage.getItem(KEY) || ''), 'Content-Type': 'application/json' } });
+  async function api(opt = {}, query = '') {
+    const r = await fetch('/api/admin' + query, { ...opt, headers: { 'x-admin-password': encodeURI(sessionStorage.getItem(KEY) || ''), 'Content-Type': 'application/json' } });
     const d = await r.json().catch(() => ({ error: '서버가 응답하지 않아요. 잠시 뒤 다시 해 주세요.' }));
     if (r.status === 401) leave();
     if (!r.ok) throw new Error(d.error);
     return d;
   }
-  function leave() { sessionStorage.removeItem(KEY); clearInterval(timer); rows = []; seen = null; $('list').replaceChildren(); $('box').hidden = true; $('login').hidden = false; document.title = '문의함 | 르몽드비비안'; $('pw').value = ''; $('pw').focus(); }
+  function leave() { sessionStorage.removeItem(KEY); clearInterval(timer); rows = []; seen = null; $('list').replaceChildren(); $('ch-rows').replaceChildren(); show(false); $('box').hidden = true; $('login').hidden = false; document.title = '문의함 | 르몽드비비안'; $('pw').value = ''; $('pw').focus(); }
   async function load() {
     rows = (await api()).rows;
     const top = Math.max(0, ...rows.map((r) => r.id));
@@ -95,6 +129,7 @@ main{max-width:760px;margin:auto;padding:24px 18px 80px}
     h.append(el('span', r.kind + ' 문의'), el('time', new Date(r.created_at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     const copy = el('button', r.contact, 'copy'); copy.type = 'button'; copy.title = '눌러서 복사';
     copy.onclick = async () => { try { await navigator.clipboard.writeText(r.contact); toast('연락처를 복사했어요.'); } catch { getSelection().selectAllChildren(copy); } };
+    const from = r.utm_source ? '유입: ' + [named(r.utm_source), r.utm_campaign, r.utm_content].filter(Boolean).join(', ') : '유입: 기록 없음';
     const s = el('div', '', 'states');
     STATES.forEach((n) => {
       const b = el('button', n); b.type = 'button'; b.setAttribute('aria-pressed', n === r.status);
@@ -102,7 +137,7 @@ main{max-width:760px;margin:auto;padding:24px 18px 80px}
         try { await api({ method: 'PATCH', body: JSON.stringify({ id: r.id, status: n }) }); await load(); toast(`상태를 바꿨어요: ${n}`); } catch (e) { toast(e.message); draw0(); } };
       s.append(b);
     });
-    c.append(h, el('h2', r.name), copy, el('p', r.message), s);
+    c.append(h, el('h2', r.name), copy, el('p', r.message), el('p', from, 'from'), s);
     return c;
   }
   const draw0 = () => { if (!$('box').hidden) draw(); };
@@ -110,8 +145,41 @@ main{max-width:760px;margin:auto;padding:24px 18px 80px}
     try { await load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 60000); }
     catch (e) { $('login').hidden = false; $('login-err').textContent = e.message; }
   }
+  // 유입 채널: 방문 수(서버 집계)와 문의 수(받은 문의)를 채널별로 나란히 보여 준다
+  async function channels() {
+    $('days').replaceChildren(...[7, 30, 90].map((n) => { const b = el('button', `최근 ${n}일`); b.type = 'button'; b.setAttribute('aria-pressed', n === days); b.onclick = () => { days = n; channels(); }; return b; }));
+    const want = days; let visits;
+    try { visits = (await api({}, `?view=channels&days=${want}`)).rows; } catch (e) { return toast(e.message); }
+    if (want !== days) return;
+    const map = new Map();
+    const add = (source, campaign, key, n) => {
+      if (!map.has(source)) map.set(source, { visits: 0, asks: 0, subs: new Map() });
+      const c = map.get(source); c[key] += n;
+      if (campaign) { if (!c.subs.has(campaign)) c.subs.set(campaign, { visits: 0, asks: 0 }); c.subs.get(campaign)[key] += n; }
+    };
+    visits.forEach((v) => add(v.source, v.campaign, 'visits', Number(v.visits)));
+    // 서버와 같은 기준: 한국 날짜로 오늘을 포함한 N일
+    const kst = (t) => Math.floor((t + 9 * 3600e3) / 864e5), from = kst(Date.now()) - want;
+    rows.filter((r) => r.utm_source && kst(+new Date(r.created_at)) > from).forEach((r) => add(r.utm_source, r.utm_campaign, 'asks', 1));
+    const line = (name, v, cls) => { const t = el('tr', '', cls), h = el('th', name); h.scope = 'row'; t.append(h, el('td', String(v.visits)), el('td', String(v.asks))); return t; };
+    const order = (a, b) => b[1].visits - a[1].visits || b[1].asks - a[1].asks;
+    $('ch-rows').replaceChildren(...[...map].sort(order).flatMap(([s, c]) => [line(named(s), c), ...[...c.subs].sort(order).map(([n, v]) => line(n, v, 'sub'))]));
+    $('ch-table').hidden = !map.size;
+    $('ch-note').textContent = map.size ? '한 탭에서 여러 번 봐도 방문 1번으로 세요.' : '아직 기록된 방문이 없어요. 아래에서 홍보 링크를 만들어 올려 보세요.';
+  }
+  function maker() {
+    $('places').replaceChildren(...PLACES.map((p) => { const b = el('button', named(p[0])); b.type = 'button'; b.setAttribute('aria-pressed', p === place); b.onclick = () => { place = p; maker(); }; return b; }));
+    const u = new URL('/', location.origin); u.searchParams.set('utm_source', place[0]); u.searchParams.set('utm_medium', place[1]);
+    const c = $('camp').value.trim().toLowerCase().replace(/\s+/g, '_'); if (c) u.searchParams.set('utm_campaign', c);
+    $('link').textContent = u.href;
+  }
+  const show = (ch) => { $('inbox').hidden = ch; $('channels').hidden = !ch; $('tab-in').setAttribute('aria-pressed', !ch); $('tab-ch').setAttribute('aria-pressed', ch); if (ch) { channels(); maker(); } };
+  $('tab-in').onclick = () => show(false);
+  $('tab-ch').onclick = () => show(true);
+  $('camp').oninput = maker;
+  $('copy-link').onclick = async () => { try { await navigator.clipboard.writeText($('link').textContent); toast('링크를 복사했어요.'); } catch { getSelection().selectAllChildren($('link')); toast('링크를 골라 두었어요. 직접 복사해 주세요.'); } };
   $('login').onsubmit = async (e) => { e.preventDefault(); $('login-err').textContent = ''; sessionStorage.setItem(KEY, $('pw').value); $('pw').value = ''; await enter(); };
-  $('reload').onclick = () => load().then(() => toast('새로 불러왔어요.')).catch((e) => toast(e.message));
+  $('reload').onclick = () => load().then(() => { if (!$('channels').hidden) return channels(); }).then(() => toast('새로 불러왔어요.')).catch((e) => toast(e.message));
   $('out').onclick = () => { leave(); $('login-err').textContent = ''; };
   if (sessionStorage.getItem(KEY)) enter();
 })();

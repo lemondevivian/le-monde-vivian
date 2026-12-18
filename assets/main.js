@@ -76,7 +76,7 @@
     button.disabled = true; say('보내고 있습니다.');
     try {
       const r = await fetch('/api/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: f.kind.value, name: f.name.value, contact: f.contact.value, message: f.message.value, website: f.website.value, consent: f.consent.checked }) });
+        body: JSON.stringify({ kind: f.kind.value, name: f.name.value, contact: f.contact.value, message: f.message.value, website: f.website.value, consent: f.consent.checked, channel: window.CHANNEL || null }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '문의를 보내지 못했습니다. 잠시 뒤 다시 보내 주세요.');
       form.reset(); say('문의가 접수됐어요. 확인 후 연락드릴게요.');

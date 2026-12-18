@@ -29,6 +29,12 @@ module.exports = async (req, res) => {
   if (!SB_URL || !SB_KEY) return res.status(500).json({ error: 'Supabase 연결 정보가 없어요.' });
 
   try {
+    if (req.method === 'GET' && req.query?.view === 'channels') {
+      const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+      const r = await fetch(`${SB_URL}/rest/v1/rpc/channel_visits`, { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_days: days }) });
+      if (!r.ok) return res.status(500).json({ error: '유입 채널을 불러오지 못했어요.' });
+      return res.status(200).json({ rows: await r.json() });
+    }
     if (req.method === 'GET') {
       const r = await fetch(`${SB_URL}/rest/v1/inquiries?select=*&order=created_at.desc&limit=500`, { headers: sbHeaders() });
       if (!r.ok) return res.status(500).json({ error: '문의를 불러오지 못했어요.' });

@@ -17,6 +17,8 @@ module.exports = async (req, res) => {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   if (b.website) return res.status(200).json({ ok: true }); // 스팸 함정 칸(사람에게는 안 보임)
   const row = { kind: clip(b.kind, 10), name: clip(b.name, 50), contact: clip(b.contact, 100), message: clip(b.message, 1000), consent: b.consent === true };
+  const ch = b.channel && typeof b.channel === 'object' ? b.channel : {};
+  for (const k of ['source', 'medium', 'campaign', 'content']) row[`utm_${k}`] = clip(ch[k], 60).toLowerCase() || null;
   if (!KINDS.includes(row.kind)) return res.status(400).json({ error: '문의 종류를 골라 주세요.' });
   if (!row.name || !row.contact || !row.message) return res.status(400).json({ error: '이름, 연락처, 문의 내용을 모두 적어 주세요.' });
   if (!row.consent) return res.status(400).json({ error: '개인정보 수집과 이용에 동의해 주세요.' });
